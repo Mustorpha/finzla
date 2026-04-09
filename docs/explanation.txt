@@ -1,0 +1,31 @@
+###########################################################################
+####################### EXPLANATION #######################################
+###########################################################################
+
+So basically, this is a webhook endpoint that receives transaction data from
+some external provider and saves it to a PostgreSQL database.
+
+The main thing it does:
+- Takes in a transaction via POST /webhooks/transactions
+- Checks if we've already seen this transaction before using the provider's
+  own transaction ID. If yes, we just return "duplicate" and move on.
+  If not, we save it and compute a daily summary for that merchant.
+
+The derived computation part is a merchant daily summary. Every time a new
+transaction comes in, we update or create a record that tracks the total
+amount, count, and average for that merchant on that day. This gets stored
+in its own table so we can query it directly without scanning through all
+the transactions every time.
+
+I structured the code in the followiing layers, Domain for the core models,
+Infrastructure for database stuff, Services for the business logic, and Api for the
+controller and request/response shapes. Nothing fancy, just clean separation
+so things don't get tangled up.
+
+The two database tables are:
+- Transactions - the raw data exactly as the provider sent it
+- MerchantDailySummaries - the computed aggregates we derive from it
+
+There are two integration tests - one that checks a normal transaction goes
+through and returns the right summary, and another that sends the same
+transaction twice to make sure the duplicate handling works.

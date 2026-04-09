@@ -1,0 +1,20 @@
+#####################################################################
+#################### DECISION JUSTIFICATION #########################
+#####################################################################
+
+I went with a unique index on the external transaction ID in Postgres
+rather than something like Redis for dedup checks. The database is
+already there and it's the source of truth, so why add another moving
+part? Even if the app crashes between checking and inserting, the DB
+will reject the duplicate on its own. The app level check beforehand
+is just to save us the trouble of doing unnecessary work, it's not
+what we're relying on for safety.
+
+I put the merchant daily summaries in their own table instead of
+cramming extra columns onto the transactions table or using a view.
+The way I see it, raw data should stay raw, it's what the provider
+sent us and we shouldn't mix our calculations into it. Having a
+separate table also means if we ever need to change how we calculate
+summaries, we can just recompute without touching the original records.
+And querying aggregates is way faster when they're already stored
+instead of computing them on the fly.

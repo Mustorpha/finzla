@@ -1,0 +1,6 @@
+@Finzla.TransactionService_HostAddress = http://localhost:5169
+
+GET {{Finzla.TransactionService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

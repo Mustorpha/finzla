@@ -1,0 +1,22 @@
+#########################################################################
+################ FAILURE SCENERIO #######################################
+#########################################################################
+
+What if the database goes down?
+
+If Postgres is unreachable for whatever reason, maybe the server crashed,
+network issues, or we ran out of connections, the endpoint will return a
+500 error. The transaction won't be saved and the summary won't be updated.
+
+The good news is that most webhook providers handle this gracefully. When
+they get a 5xx back, they'll retry the same request later usually with
+some backoff. Since we identify duplicates by the external transaction ID,
+when the DB comes back up and the provider retries, everything processes
+normally with no risk of double counting.
+
+If we needed to be extra careful in production, we could:
+- Put a message queue (like RabbitMQ or Kafka) in front so we capture the
+  payload before even hitting the database
+- Set up a dead letter queue for transactions that keep failing
+- Add health check endpoints so the load balancer stops sending traffic
+  to an instance that can't reach the database

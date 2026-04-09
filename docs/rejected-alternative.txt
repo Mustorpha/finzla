@@ -1,0 +1,12 @@
+#####################################################################
+###################### REJECTED ALTERNATIVE #########################
+#####################################################################
+
+I considered using Redis with a TTL to cache transaction IDs for
+quick duplicate lookups. But honestly, it's overkill here. Postgres
+already gives us fast lookups through the unique index, we're not
+dealing with the kind of throughput where that extra millisecond
+matters. Adding Redis means another service to set up, configure,
+and keep running. More stuff to break. For a webhook ingestion
+service like this, keeping it simple with just the database made
+more sense.

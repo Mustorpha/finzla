@@ -1,0 +1,18 @@
+#####################################################################
+####################### ASSUMPTIONS #################################
+#####################################################################
+
+- The external provider always sends a unique transaction ID with each
+transaction, and that ID stays the same if they retry. Without this,
+we'd have no reliable way to detect duplicates.
+
+- We're running a single instance of this service. If we were running
+multiple instances behind a load balancer, the DB unique constraint
+would still prevent duplicates, but there's a small race condition
+window in the app level check. For a production multi instance setup
+i would use PostgreSQL's ON CONFLICT or wrap things in a tighter
+transaction.
+
+- There's no auth on the webhook endpoint right now. In a real system
+you'd want to verify a signature or shared secret from the provider
+so random people cannot just POST fake transactions to your endpoint.
